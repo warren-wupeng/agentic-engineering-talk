@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Engineering — Warren Wu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #0D1117;
+  --card:   #161B22;
+  --white:  #F9FAFB;
+  --mid:    #9CA3AF;
+  --muted:  #6B7280;
+  --border: #30363D;
+  --cyan:   #22D3EE;
+  --green:  #10B981;
+  --blue:   #3B82F6;
+  --amber:  #F59E0B;
+  --red:    #EF4444;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'Sora', sans-serif;
+  color: var(--white);
+}
+
+/* Dot-grid atmosphere */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(circle, rgba(48,54,61,0.55) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── DECK ─────────────────────────────────────────────── */
+#deck {
+  position: relative;
+  width: 100%; height: calc(100% - 44px);
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* ── SLIDE base ───────────────────────────────────────── */
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  padding: clamp(1.8rem, 3.5vw, 4.5rem) clamp(2rem, 5vw, 7rem);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  transform: translateX(35px);
+}
+.slide.active {
+  opacity: 1;
+  pointer-events: all;
+  z-index: 2;
+  transform: translateX(0);
+}
+.slide.exit {
+  opacity: 0;
+  transform: translateX(-35px);
+  z-index: 1;
+}
+
+/* Default left accent bar */
+.slide:not(#s9)::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--slide-accent, var(--cyan));
+}
+
+/* ── FADE-UP entrance (JS applies delays) ─────────────── */
+.slide.active .fu {
+  animation: fuIn 0.55s ease both;
+}
+@keyframes fuIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Shared typography ────────────────────────────────── */
+.slide-title {
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  font-weight: 700; line-height: 1.15;
+  color: var(--white);
+  margin-bottom: 0.35rem;
+}
+.slide-sub {
+  font-size: clamp(0.78rem, 1.1vw, 1rem);
+  font-weight: 300; color: var(--mid);
+  margin-bottom: clamp(0.8rem, 1.5vh, 1.6rem);
+}
+
+/* ── HUD ─────────────────────────────────────────────── */
+#hud {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 44px;
+  background: rgba(13,17,23,0.95);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.8rem;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+#hud-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+#hud-hints {
+  display: flex; gap: 1.2rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; color: var(--muted);
+}
+#hud-hints span { display: flex; align-items: center; gap: 0.35rem; }
+#hud-hints kbd {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 0.62rem; color: var(--mid);
+}
+#counter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem; color: var(--mid);
+  min-width: 40px; text-align: right;
+}
+
+/* Progress bar */
+#pbar {
+  position: fixed; bottom: 44px; left: 0;
+  height: 2px;
+  background: var(--cyan);
+  transition: width 0.4s ease;
+  z-index: 101;
+  box-shadow: 0 0 10px rgba(34,211,238,0.6), 0 0 25px rgba(34,211,238,0.2);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 1 — TITLE
+   ══════════════════════════════════════════════════════════ */
+#s1 { --slide-accent: var(--cyan); justify-content: center; }
+
+#s1 .dot-deco {
+  position: absolute; top: 2.5rem; right: 3.5rem;
+  width: 200px; height: 200px;
+  background-image: radial-gradient(circle, rgba(48,54,61,0.9) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  opacity: 0.7;
+}
+.s1-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.2em;
+  color: var(--mid); margin-bottom: 1.4rem;
+}
+.s1-title {
+  font-size: clamp(3rem, 5.5vw, 5.2rem);
+  font-weight: 800; line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--white);
+  margin-bottom: 1rem;
+}
+.s1-subtitle {
+  font-size: clamp(1rem, 1.8vw, 1.5rem);
+  font-weight: 300; color: var(--cyan);
+  margin-bottom: 2.5rem;
+  text-shadow: 0 0 28px rgba(34,211,238,0.35);
+}
+.s1-line {
+  width: 260px; height: 1px;
+  background: var(--border);
+  margin-bottom: 1.2rem;
+}
+.s1-name {
+  font-size: 0.95rem; font-weight: 600;
+  color: var(--mid); margin-bottom: 0.3rem;
+}
+.s1-role {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.s1-glow {
+  position: absolute; bottom: 3rem; left: clamp(2rem,5vw,7rem);
+  width: 100px; height: 2px;
+  background: var(--cyan);
+  box-shadow: 0 0 10px var(--cyan), 0 0 30px rgba(34,211,238,0.4);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 2 — DATA
+   ══════════════════════════════════════════════════════════ */
+#s2 { --slide-accent: var(--cyan); }
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem;
+  flex: 1; align-content: start;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.4rem 1.6rem;
+  position: relative; overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.35);
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--sc);
+}
+.stat-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+  font-weight: 700; color: var(--sc);
+  line-height: 1.1; margin-bottom: 0.45rem;
+}
+.stat-lbl { font-size: 0.82rem; color: var(--mid); font-weight: 300; }
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 3 — MY SITUATION
+   ══════════════════════════════════════════════════════════ */
+#s3 { --slide-accent: var(--amber); }
+.role-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem; margin-bottom: 0.5rem;
+}
+.role-pill {
+  background: var(--card);
+  border: 1px solid var(--amber);
+  border-radius: 5px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem; font-weight: 600;
+  color: var(--white); text-align: center;
+}
+.all-owned {
+  text-align: center; font-size: 0.75rem;
+  color: var(--mid); margin-bottom: 0.9rem;
+}
+.tension-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  padding: 0.9rem 1.3rem;
+  margin-bottom: 0.8rem;
+}
+.tension-title { font-size: 0.95rem; font-weight: 700; color: var(--white); margin-bottom: 0.35rem; }
+.tension-body { font-size: 0.82rem; color: var(--mid); line-height: 1.6; }
+.sound-familiar {
+  text-align: center; font-size: 0.82rem;
+  color: var(--muted); font-style: italic;
+}
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 4 — CORE INSIGHT
+   ══════════════════════════════════════════════════════════ */
+#s4 { --slide-accent: var(--cyan); }
+.panels-wrap {
+  display: flex; gap: 0.9rem; flex: 1; min-height: 0;
+}
+.panel {
+  flex: 1; background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.panel-head {
+  padding: 0.6rem 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--border);
+}
+.ph-amber { background: rgba(245,158,11,0.08); color: var(--amber); border-top: 3px solid var(--amber); }
+.ph-cyan  { background: rgba(34,211,238,0.08);  color: var(--cyan);  border-top: 3px solid var(--cyan);  }
+.panel-body { padding: 0.8rem 1.1rem; flex: 1; display: flex; flex-direction: column; gap: 0.55rem; }
+.pi {
+  font-size: 0.88rem; color: var(--white);
+  display: flex; align-items: center; gap: 0.55rem;
+}
+.pi::before { content: '→'; color: var(--mid); font-size: 0.75rem; flex-shrink: 0; }
+.panel-gap {
+  display: flex; align-items: center; justify-content: center;
+  width: 2rem; flex-shrink: 0;
+  font-size: 1.3rem; color: var(--muted);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 5 — PRIORITY ORDER
+   ══════════════════════════════════════════════════════════ */
+#s5 { --slide-accent: var(--amber); }
+.prio-rows { display: flex; flex-direction: column; gap: 0.75rem; flex: 1; justify-content: center; }
+.prio-row {
+  background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.85rem 1.2rem;
+  position: relative; overflow: hidden;
+}
+.prio-row::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--rc);
+}
+.prio-num {
+  width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  background: var(--rc);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.95rem; font-weight: 700;
+  color: var(--bg); flex-shrink: 0;
+}
+.prio-title { font-size: 0.95rem; font-weight: 700; color: var(--white); margin-bottom: 0.18rem; }
+.prio-desc  { font-size: 0.75rem; color: var(--mid); line-height: 1.5; }
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 6 — WHAT HAPPENED
+   ══════════════════════════════════════════════════════════ */
+#s6 { --slide-accent: var(--green); }
+.steps { display: flex; flex-direction: column; gap: 0.6rem; flex: 1; justify-content: center; }
+.step {
+  background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px;
+  display: flex; align-items: flex-start; gap: 0.9rem;
+  padding: 0.75rem 1.1rem;
+  position: relative; overflow: hidden;
+}
+.step::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--stc);
+}
+.step-n {
+  width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: var(--stc);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem; font-weight: 700;
+  color: var(--bg); flex-shrink: 0; margin-top: 0.05rem;
+}
+.step-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem; font-weight: 700;
+  letter-spacing: 0.12em; color: var(--stc);
+  margin-bottom: 0.18rem;
+}
+.step-action { font-size: 0.85rem; color: var(--white); line-height: 1.5; }
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 7 — THREE PRINCIPLES
+   ══════════════════════════════════════════════════════════ */
+#s7 { --slide-accent: var(--blue); }
+.prin-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem; flex: 1; align-content: start;
+}
+.prin-card {
+  background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 1.3rem 1.2rem;
+  display: flex; flex-direction: column; gap: 0.45rem;
+  position: relative; overflow: hidden; height: 100%;
+}
+.prin-card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: var(--pc);
+}
+.prin-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2rem; font-weight: 700;
+  color: var(--pc); line-height: 1;
+}
+.prin-title { font-size: 1rem; font-weight: 700; color: var(--white); }
+.prin-div { height: 1px; background: var(--border); }
+.prin-body { font-size: 0.76rem; color: var(--mid); line-height: 1.65; }
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 8 — WHAT CHANGED
+   ══════════════════════════════════════════════════════════ */
+#s8 { --slide-accent: var(--green); }
+.ba-wrap {
+  display: flex; gap: 0.9rem; align-items: stretch;
+  flex: 1; margin-bottom: 0.8rem;
+}
+.ba-col {
+  flex: 1; background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.ba-head {
+  padding: 0.55rem 1.1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.15em;
+}
+.ba-before .ba-head { background: rgba(239,68,68,0.1); color: var(--red); border-top: 3px solid var(--red); }
+.ba-after  .ba-head { background: rgba(16,185,129,0.1); color: var(--green); border-top: 3px solid var(--green); }
+.ba-body { padding: 0.9rem 1.2rem; flex: 1; display: flex; flex-direction: column; gap: 0.65rem; }
+.ba-item { font-size: 0.85rem; color: var(--white); display: flex; align-items: flex-start; gap: 0.55rem; line-height: 1.5; }
+.ba-icon { flex-shrink: 0; margin-top: 0.05rem; }
+.ba-before .ba-icon { color: var(--red); }
+.ba-after  .ba-icon { color: var(--green); }
+.ba-arrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 2.4rem; flex-shrink: 0;
+  font-size: 1.7rem; font-weight: 700; color: var(--cyan);
+}
+.ba-quote {
+  background: rgba(16,185,129,0.06);
+  border: 1px solid rgba(16,185,129,0.28);
+  border-radius: 6px;
+  padding: 0.8rem 1.2rem;
+  font-size: 0.86rem; color: var(--green);
+  font-style: italic; text-align: center; line-height: 1.55;
+}
+
+/* ══════════════════════════════════════════════════════════
+   SLIDE 9 — CLOSING
+   ══════════════════════════════════════════════════════════ */
+#s9 {
+  background: #080D13;
+  justify-content: center; align-items: center; text-align: center;
+}
+/* No left accent bar */
+.cls-tl {
+  position: absolute; top: 2rem; left: 2rem;
+  width: 60px; height: 60px;
+  border-top: 3px solid var(--cyan);
+  border-left: 3px solid var(--cyan);
+  box-shadow: -2px -2px 14px rgba(34,211,238,0.25);
+}
+.cls-br {
+  position: absolute; bottom: 3rem; right: 2.5rem;
+  width: 60px; height: 60px;
+  border-bottom: 3px solid var(--cyan);
+  border-right: 3px solid var(--cyan);
+  box-shadow: 2px 2px 14px rgba(34,211,238,0.25);
+}
+.cls-main {
+  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+  font-weight: 700; color: var(--white);
+  line-height: 1.3; margin-bottom: 0.75rem;
+}
+.cls-accent {
+  font-size: clamp(1.1rem, 2.2vw, 1.8rem);
+  font-weight: 300; color: var(--cyan);
+  text-shadow: 0 0 30px rgba(34,211,238,0.4);
+  margin-bottom: 2.2rem;
+}
+.cls-div {
+  width: 80px; height: 1px;
+  background: var(--border); margin: 0 auto 1.4rem;
+}
+.cls-sub {
+  font-size: 0.88rem; color: var(--mid);
+  line-height: 1.75; max-width: 520px;
+  margin: 0 auto 1.8rem;
+}
+.cls-ty { font-size: 1.15rem; color: var(--mid); font-weight: 300; }
+
+/* ── RESPONSIVE ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .slide { padding: 1.4rem 1.6rem; }
+  #s1 .s1-title { font-size: 2.4rem; }
+  .stats-grid { gap: 0.5rem; }
+  .role-grid { grid-template-columns: repeat(2,1fr); }
+  .panels-wrap { flex-direction: column; }
+  .panel-gap { transform: rotate(90deg); width: auto; height: 1.5rem; }
+  .prin-grid { grid-template-columns: 1fr; }
+  .ba-wrap { flex-direction: column; }
+  .ba-arrow { transform: rotate(90deg); align-self: center; width: auto; height: 2rem; }
+  #hud-hints { display: none; }
+  .prio-desc { display: none; }
+}
+
+/* ── PRINT ──────────────────────────────────────────────── */
+@media print {
+  html, body { overflow: visible; height: auto; cursor: default; }
+  body::before { display: none; }
+  #deck { position: static; height: auto; overflow: visible; }
+  .slide {
+    position: static;
+    opacity: 1 !important; transform: none !important;
+    page-break-after: always; break-after: page;
+    height: 100vh; min-height: 600px;
+  }
+  .slide.active .fu { animation: none !important; opacity: 1 !important; transform: none !important; }
+  #hud, #pbar { display: none !important; }
+  #deck { height: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+<!-- ═══════════════ SLIDE 1 — TITLE ═══════════════ -->
+<div class="slide active" id="s1">
+  <div class="dot-deco"></div>
+  <div class="fu s1-tag">INTERNAL TEAM BUILDING · 20 MIN</div>
+  <div class="fu s1-title">Agentic<br>Engineering</div>
+  <div class="fu s1-subtitle">How I Use AI to Stay Human</div>
+  <div class="fu s1-line"></div>
+  <div class="fu s1-name">Warren Wu</div>
+  <div class="fu s1-role">Product Owner · Requirements · Design · Code · Test · Deploy · Ops</div>
+  <div class="s1-glow"></div>
+</div>
+
+<!-- ═══════════════ SLIDE 2 — DATA ═══════════════ -->
+<div class="slide" id="s2">
+  <div class="fu slide-title">Last Saturday</div>
+  <div class="fu slide-sub">I spent the whole day out with my family. Here's what I came home to.</div>
+  <div class="fu stats-grid">
+    <div class="stat-card" style="--sc:var(--cyan)">
+      <div class="stat-num" data-count="11">0</div>
+      <div class="stat-lbl">High-priority bugs closed</div>
+    </div>
+    <div class="stat-card" style="--sc:var(--green)">
+      <div class="stat-num" data-count="11">0</div>
+      <div class="stat-lbl">Pull requests merged</div>
+    </div>
+    <div class="stat-card" style="--sc:var(--blue)">
+      <div class="stat-num">19 → 111</div>
+      <div class="stat-lbl">Automated test cases</div>
+    </div>
+    <div class="stat-card" style="--sc:var(--amber)">
+      <div class="stat-num">100%</div>
+      <div class="stat-lbl">Test pass rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SLIDE 3 — MY SITUATION ═══════════════ -->
+<div class="slide" id="s3">
+  <div class="fu slide-title">One Person. One Product. Everything.</div>
+  <div class="fu slide-sub">My reality before Agentic Engineering.</div>
+  <div class="fu role-grid">
+    <div class="role-pill">Requirements</div>
+    <div class="role-pill">Product Design</div>
+    <div class="role-pill">Coding</div>
+    <div class="role-pill">Testing</div>
+    <div class="role-pill">Deployment</div>
+    <div class="role-pill">Operations</div>
+  </div>
+  <div class="fu all-owned">↑ All owned by one person</div>
+  <div class="fu tension-card">
+    <div class="tension-title">The Core Tension</div>
+    <div class="tension-body">Technical debt is always important but never urgent — so it's always delayed. Attention is the real bottleneck.</div>
+  </div>
+  <div class="fu sound-familiar">Sound familiar?</div>
+</div>
+
+<!-- ═══════════════ SLIDE 4 — CORE INSIGHT ═══════════════ -->
+<div class="slide" id="s4">
+  <div class="fu slide-title">The Core Insight</div>
+  <div class="fu slide-sub">Split the day into human time and AI time.</div>
+  <div class="fu panels-wrap">
+    <div class="panel">
+      <div class="panel-head ph-amber">DAYTIME · YOUR TIME</div>
+      <div class="panel-body">
+        <div class="pi">Stakeholder meetings</div>
+        <div class="pi">Collect requirements</div>
+        <div class="pi">Validate understanding</div>
+        <div class="pi">Review AI outputs</div>
+        <div class="pi">Make key decisions</div>
+      </div>
+    </div>
+    <div class="panel-gap">→</div>
+    <div class="panel">
+      <div class="panel-head ph-cyan">NIGHTS &amp; WEEKENDS · AI TIME</div>
+      <div class="panel-body">
+        <div class="pi">Write &amp; iterate code</div>
+        <div class="pi">Run test suites</div>
+        <div class="pi">Open pull requests</div>
+        <div class="pi">Clear technical debt</div>
+        <div class="pi">Refactor &amp; clean up</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SLIDE 5 — PRIORITY ORDER ═══════════════ -->
+<div class="slide" id="s5">
+  <div class="fu slide-title">During the Day: Priority Order</div>
+  <div class="fu slide-sub">Not everything deserves the same attention. Stack rank ruthlessly.</div>
+  <div class="prio-rows">
+    <div class="fu prio-row" style="--rc:var(--amber)">
+      <div class="prio-num">1</div>
+      <div>
+        <div class="prio-title">Human Communication</div>
+        <div class="prio-desc">Meetings, requirements, feedback, validating understanding. AI cannot replace this. Human signal is perishable.</div>
+      </div>
+    </div>
+    <div class="fu prio-row" style="--rc:var(--green)">
+      <div class="prio-num">2</div>
+      <div>
+        <div class="prio-title">High-Collaboration AI Work</div>
+        <div class="prio-desc">Accepting features, localizing bugs, reviewing outputs. You need to be actively present alongside the AI.</div>
+      </div>
+    </div>
+    <div class="fu prio-row" style="--rc:var(--blue)">
+      <div class="prio-num">3</div>
+      <div>
+        <div class="prio-title">Well-Defined Problems → Night Queue</div>
+        <div class="prio-desc">Clear problem + clear success criteria = don't touch it. Put it in the queue. Let AI handle it overnight.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SLIDE 6 — WHAT HAPPENED ═══════════════ -->
+<div class="slide" id="s6">
+  <div class="fu slide-title">What Actually Happened That Morning</div>
+  <div class="fu slide-sub">The mechanics behind those 11 PRs.</div>
+  <div class="steps">
+    <div class="fu step" style="--stc:var(--cyan)">
+      <div class="step-n">1</div>
+      <div>
+        <div class="step-time">MORNING</div>
+        <div class="step-action">Picked up phone. Asked AI to analyze all tech debt in the codebase, prioritize by impact, and record them as GitHub Issues.</div>
+      </div>
+    </div>
+    <div class="fu step" style="--stc:var(--amber)">
+      <div class="step-n">2</div>
+      <div>
+        <div class="step-time">THEN</div>
+        <div class="step-action">Put the phone down. Left with family. Checked in occasionally — direction, not details.</div>
+      </div>
+    </div>
+    <div class="fu step" style="--stc:var(--green)">
+      <div class="step-n">3</div>
+      <div>
+        <div class="step-time">MEANWHILE</div>
+        <div class="step-action">AI worked through each Issue: analyzed, wrote code, ran tests, opened PRs.</div>
+      </div>
+    </div>
+    <div class="fu step" style="--stc:var(--blue)">
+      <div class="step-n">4</div>
+      <div>
+        <div class="step-time">EVENING</div>
+        <div class="step-action">11 PRs, 111 test cases, 100% pass rate. Reviewed the evidence — logs, state changes, key checkpoints. Merged.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SLIDE 7 — THREE PRINCIPLES ═══════════════ -->
+<div class="slide" id="s7">
+  <div class="fu slide-title">Making It Work</div>
+  <div class="fu slide-sub">Three things I learned the hard way.</div>
+  <div class="fu prin-grid">
+    <div class="prin-card" style="--pc:var(--cyan)">
+      <div class="prin-num">01</div>
+      <div class="prin-title">Text-First</div>
+      <div class="prin-div"></div>
+      <div class="prin-body">Every requirement, bug, and decision goes into GitHub Issues. Text is the most efficient medium for AI. The richer your writing, the better the output you get back.</div>
+    </div>
+    <div class="prin-card" style="--pc:var(--green)">
+      <div class="prin-num">02</div>
+      <div class="prin-title">CLI-First</div>
+      <div class="prin-div"></div>
+      <div class="prin-body">Anything the command line can do, keep it there. AI can run a command directly. It cannot click a button. GUI&nbsp;=&nbsp;friction&nbsp;=&nbsp;limits on AI autonomy.</div>
+    </div>
+    <div class="prin-card" style="--pc:var(--blue)">
+      <div class="prin-num">03</div>
+      <div class="prin-title">Evidence Tracing</div>
+      <div class="prin-div"></div>
+      <div class="prin-body">Tests tell you it passed. Evidence shows you why. Ask AI to trace data through critical checkpoints — logs, state changes, DB records. Watch the system behave.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SLIDE 8 — WHAT CHANGED ═══════════════ -->
+<div class="slide" id="s8">
+  <div class="fu slide-title">What This Really Changed</div>
+  <div class="fu slide-sub">Not technical ability. Attention allocation.</div>
+  <div class="fu ba-wrap">
+    <div class="ba-col ba-before">
+      <div class="ba-head">BEFORE</div>
+      <div class="ba-body">
+        <div class="ba-item"><span class="ba-icon">✕</span> Squeeze out a weekend to deal with tech debt</div>
+        <div class="ba-item"><span class="ba-icon">✕</span> Forced choice: work or family</div>
+        <div class="ba-item"><span class="ba-icon">✕</span> Or wait for the 'right time' — which never comes</div>
+      </div>
+    </div>
+    <div class="ba-arrow">→</div>
+    <div class="ba-col ba-after">
+      <div class="ba-head">AFTER</div>
+      <div class="ba-body">
+        <div class="ba-item"><span class="ba-icon">✓</span> Engineering execution delegated to AI</div>
+        <div class="ba-item"><span class="ba-icon">✓</span> Engineering judgment stays with me</div>
+        <div class="ba-item"><span class="ba-icon">✓</span> That Saturday — fully present with family</div>
+      </div>
+    </div>
+  </div>
+  <div class="fu ba-quote">"I don't need to choose between being a good engineer and being present for my family."</div>
+</div>
+
+<!-- ═══════════════ SLIDE 9 — CLOSING ═══════════════ -->
+<div class="slide" id="s9">
+  <div class="fu cls-tl"></div>
+  <div class="fu cls-br"></div>
+  <div class="fu cls-main">The bottleneck in Agentic Engineering<br>isn't technical skill.</div>
+  <div class="fu cls-accent">It's your ability to define the problem clearly.</div>
+  <div class="fu cls-div"></div>
+  <div class="fu cls-sub">My son was happy. My codebase was healthy.<br>That's what Agentic Engineering means to me.</div>
+  <div class="fu cls-ty">Thank You</div>
+</div>
+
+</div><!-- #deck -->
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hud-title">Agentic Engineering — Warren Wu</div>
+  <div id="hud-hints">
+    <span><kbd>←</kbd> <kbd>→</kbd> navigate</span>
+    <span><kbd>Space</kbd> advance</span>
+    <span><kbd>1</kbd>–<kbd>9</kbd> jump</span>
+  </div>
+  <div id="counter">1 / 9</div>
+</div>
+
+<div id="pbar" style="width:11.11%"></div>
+
+<script>
+const TOTAL = 9;
+let cur = 0;
+const slides = Array.from(document.querySelectorAll('.slide'));
+const counter = document.getElementById('counter');
+const pbar = document.getElementById('pbar');
+
+// Stagger animate .fu elements in the active slide
+function animateSlide(slideEl) {
+  const els = slideEl.querySelectorAll('.fu');
+  els.forEach((el, i) => {
+    el.style.animationDelay = `${i * 0.06 + 0.04}s`;
+    // Reset by removing and re-adding active state triggers
+    el.style.animationPlayState = 'running';
+  });
+}
+
+function goTo(n, dir) {
+  if (n < 0 || n >= TOTAL || n === cur) return;
+  const prev = slides[cur];
+  const next = slides[n];
+
+  // Reset next slide's .fu elements so animation can replay
+  next.querySelectorAll('.fu').forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight; // reflow
+    el.style.animation = '';
+  });
+
+  prev.classList.remove('active');
+  prev.classList.add('exit');
+  setTimeout(() => prev.classList.remove('exit'), 500);
+
+  // Direction-aware enter
+  next.style.transform = `translateX(${dir >= 0 ? '35px' : '-35px'})`;
+  next.style.opacity = '0';
+  next.style.pointerEvents = 'none';
+
+  requestAnimationFrame(() => {
+    next.classList.add('active');
+    next.style.transform = '';
+    next.style.opacity = '';
+    next.style.pointerEvents = '';
+    animateSlide(next);
+  });
+
+  cur = n;
+  counter.textContent = `${cur + 1} / ${TOTAL}`;
+  pbar.style.width = `${((cur + 1) / TOTAL) * 100}%`;
+
+  if (cur === 1) setTimeout(runCountUp, 300);
+}
+
+function next() { goTo(cur + 1, 1); }
+function prev() { goTo(cur - 1, -1); }
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key))          { e.preventDefault(); prev(); }
+  const n = parseInt(e.key);
+  if (n >= 1 && n <= 9) goTo(n - 1, n - 1 > cur ? 1 : -1);
+});
+
+// Touch swipe
+let tx = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+}, { passive: true });
+
+// Count-up for slide 2
+function countUp(el, target, ms = 1100) {
+  const start = performance.now();
+  (function tick(now) {
+    const p = Math.min((now - start) / ms, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(ease * target);
+    if (p < 1) requestAnimationFrame(tick);
+  })(start);
+}
+function runCountUp() {
+  document.querySelectorAll('#s2 .stat-num[data-count]').forEach(el => {
+    countUp(el, +el.dataset.count);
+  });
+}
+
+// Init first slide
+animateSlide(slides[0]);
+</script>
+</body>
+</html>
